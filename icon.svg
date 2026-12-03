@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="账户中枢">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f7cff"/>
+      <stop offset="1" stop-color="#7b3ff2"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/>
+  <path d="M32 13l14 5v11c0 9.2-5.8 16.8-14 19.6C23.8 45.8 18 38.2 18 29V18z" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="32" cy="28" r="4.6" fill="#ffffff"/>
+  <path d="M32 32.5v8.2" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M35.4 36.4h4.2M35.4 40h3" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

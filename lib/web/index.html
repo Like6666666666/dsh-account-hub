@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>账户中枢 · DSH</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/icon.svg">
+</head>
+<body>
+<div id="lock" class="lock hidden" aria-hidden="true">
+  <div class="lock-card">
+    <h2>已锁定</h2>
+    <p>为防止旁人看到密码，界面已遮挡。<b>锁定只是遮挡，不会撤销浏览器里的访问 Cookie。</b></p>
+    <label class="field">
+      <span>控制台令牌</span>
+      <input id="lock-token" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 /t/<令牌>/ 里的那串字符">
+    </label>
+    <div class="row">
+      <button class="btn primary" id="lock-unlock">解锁</button>
+      <button class="btn ghost" id="lock-hide">取消</button>
+    </div>
+    <p class="hint">令牌在状态文件 <code>plugin-data/dsh-account-hub/state.json</code> 的 <code>console.token</code> 里。</p>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="/icon.svg" alt="" width="32" height="32">
+    <div>
+      <h1>账户中枢</h1>
+      <p id="subtitle">正在连接…</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="chip" id="chip-vault">凭据仓库：—</span>
+    <span class="chip" id="chip-lan">局域网：关闭</span>
+    <button id="btn-refresh" class="btn">刷新</button>
+    <button id="btn-lock" class="btn ghost" title="遮挡界面">锁定</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button data-tab="accounts" class="tab active" role="tab">账户 <span class="count" id="count-accounts">0</span></button>
+  <button data-tab="import" class="tab" role="tab">导入</button>
+  <button data-tab="claims" class="tab" role="tab">领取 <span class="count" id="count-claims">0</span></button>
+  <button data-tab="settings" class="tab" role="tab">设置</button>
+  <button data-tab="logs" class="tab" role="tab">日志</button>
+</nav>
+
+<main>
+  <section id="tab-accounts" class="panel active">
+    <div class="toolbar">
+      <input id="search" class="input grow" type="search" placeholder="搜索平台 / 标签 / 用户名 / 网址" autocomplete="off">
+      <div class="segmented" id="state-filter">
+        <button data-state="" class="active">全部</button>
+        <button data-state="ok">正常</button>
+        <button data-state="warning">告警</button>
+        <button data-state="error">异常</button>
+        <button data-state="saved">仅存密码</button>
+        <button data-state="empty">空</button>
+      </div>
+      <button id="btn-probe-all" class="btn">全部探测</button>
+      <button id="btn-new-account" class="btn primary">新增账户</button>
+    </div>
+    <div id="accounts-list" class="cards"></div>
+    <p class="empty hidden" id="accounts-empty">还没有账户。点「新增账户」，或到「导入」里把浏览器密码本导进来。</p>
+  </section>
+
+  <section id="tab-import" class="panel">
+    <div class="notice">
+      <b>边界说明</b>
+      <p>导入只读本机文件、只解析你贴进来的文本，数据不会离开这台电脑；每条都会写入本机凭据仓库。
+      插件不会替你登录别人账号、不会上传密码，也不会绕过系统授权弹窗。</p>
+    </div>
+    <div id="import-cards" class="cards"></div>
+    <div id="import-work" class="workbox hidden"></div>
+  </section>
+
+  <section id="tab-claims" class="panel">
+    <div class="toolbar">
+      <p class="toolbar-note">「领取」= 按你配置的请求模板定时调用平台接口，可选把返回的 token 存进账户。插件不创建账号、不绕过验证码。</p>
+      <button id="btn-new-claim" class="btn primary">新增领取任务</button>
+    </div>
+    <div id="claims-list" class="cards"></div>
+    <p class="empty hidden" id="claims-empty">还没有领取任务。</p>
+  </section>
+
+  <section id="tab-settings" class="panel">
+    <div class="settings-grid">
+      <label class="switch">
+        <input type="checkbox" id="set-agent-reveal">
+        <div>
+          <b>允许模型读取明文密码（allowAgentReveal）</b>
+          <p>关闭时（推荐），模型只能看到遮罩值，密码只能在控制台里复制。打开后每次读取都会写审计日志。</p>
+        </div>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="set-claims">
+        <div>
+          <b>启用定时领取</b>
+          <p>关掉后所有领取任务都不会自动执行，仍可在「领取」里手动跑。</p>
+        </div>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="set-notify">
+        <div>
+          <b>本机通知</b>
+          <p>领取失败、状态异常时弹 macOS 通知。</p>
+        </div>
+      </label>
+      <label class="field inline">
+        <span>自动遮挡（分钟，0 = 关闭）</span>
+        <input id="set-autolock" type="number" min="0" max="240" step="1">
+      </label>
+      <div class="card danger">
+        <h3>敏感操作</h3>
+        <p>导出会包含全部账户；勾选「含明文」后导出的文件里有明文密码，请自己保存好。</p>
+        <div class="row">
+          <button class="btn" id="btn-export">导出 JSON（无密码）</button>
+          <button class="btn danger" id="btn-export-plain">导出 JSON（含明文）</button>
+          <button class="btn danger" id="btn-rotate">轮换访问令牌</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>控制台地址</h3>
+        <div id="console-info" class="console-info"></div>
+      </div>
+      <div class="card">
+        <h3>数据在哪</h3>
+        <ul class="plain">
+          <li>状态（账户索引/任务/日志）：<code>~/.dsh/plugin-data/dsh-account-hub/state.json</code></li>
+          <li>凭据：DSH credentials 记录 <code>dsh-account-hub/vault</code>；没有该服务时退化为同目录下的 <code>secrets.enc</code>（AES-256-GCM）</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-logs" class="panel">
+    <div class="toolbar">
+      <div class="segmented" id="log-filter">
+        <button data-kind="" class="active">全部</button>
+        <button data-kind="audit">敏感操作</button>
+        <button data-kind="run">探测/领取</button>
+      </div>
+      <button id="btn-refresh-logs" class="btn">刷新</button>
+    </div>
+    <ul id="logs-list" class="logs"></ul>
+  </section>
+</main>
+
+<dialog id="account-dialog">
+  <form method="dialog" id="account-form" class="dialog-form">
+    <h2 id="account-dialog-title">新增账户</h2>
+    <input type="hidden" id="acc-id">
+    <div class="grid2">
+      <label class="field"><span>平台</span><input id="acc-platform" placeholder="OpenAI / GitHub / 阿里云…" maxlength="60"></label>
+      <label class="field"><span>标签</span><input id="acc-label" placeholder="主账号 / 工作 / 备用" maxlength="120"></label>
+    </div>
+    <label class="field"><span>网址</span><input id="acc-url" placeholder="https://platform.openai.com" autocomplete="off"></label>
+    <div class="grid2">
+      <label class="field"><span>用户名 / 邮箱</span><input id="acc-username" autocomplete="off"></label>
+      <label class="field"><span>状态探测方式</span>
+        <select id="acc-provider"></select>
+      </label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>密码（留空 = 不改）</span><input id="acc-password" type="password" autocomplete="new-password"></label>
+      <label class="field"><span>API Key（留空 = 不改）</span><input id="acc-apikey" type="password" autocomplete="off"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>2FA 密钥（可选）</span><input id="acc-totp" autocomplete="off"></label>
+      <label class="field"><span>标签（逗号分隔）</span><input id="acc-tags" placeholder="工作,付费"></label>
+    </div>
+    <label class="field"><span>备注</span><textarea id="acc-note" rows="2" maxlength="2000"></textarea></label>
+    <p class="hint" id="acc-secret-hint">敏感字段留空表示保持原值；想清空某个字段，在输入框里输入 <code>-</code>。</p>
+    <div class="row end">
+      <button class="btn ghost" value="cancel">取消</button>
+      <button class="btn primary" id="acc-save" value="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="claim-dialog">
+  <form method="dialog" id="claim-form" class="dialog-form">
+    <h2 id="claim-dialog-title">新增领取任务</h2>
+    <input type="hidden" id="claim-id">
+    <div class="grid2">
+      <label class="field"><span>名称</span><input id="claim-name" maxlength="80" placeholder="硅基流动每日签到"></label>
+      <label class="field"><span>对应账户</span><select id="claim-account"></select></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>方法</span><select id="claim-method"><option>POST</option><option>GET</option><option>PUT</option></select></label>
+      <label class="field"><span>请求地址</span><input id="claim-url" placeholder="https://api.example.com/v1/checkin"></label>
+    </div>
+    <label class="field"><span>请求头（JSON，可用 {apiKey} {token} 占位）</span>
+      <textarea id="claim-headers" rows="2" placeholder='{"authorization":"Bearer {apiKey}"}'></textarea>
+    </label>
+    <label class="field"><span>请求体（可选，可用占位符）</span>
+      <textarea id="claim-body" rows="2" placeholder='{"type":"daily"}'></textarea>
+    </label>
+    <div class="grid2">
+      <label class="field"><span>成功判定：JSON 字段</span><input id="claim-status-field" placeholder="code"></label>
+      <label class="field"><span>成功值（逗号分隔）</span><input id="claim-ok-values" placeholder="0,200"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>抽取 token 的字段路径（可选）</span><input id="claim-token-path" placeholder="data.token"></label>
+      <label class="field"><span>存到账户字段</span><select id="claim-target"><option value="token">token</option><option value="apiKey">apiKey</option></select></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>调度</span><select id="claim-mode"><option value="daily">每天</option><option value="interval">固定间隔</option><option value="manual">仅手动</option></select></label>
+      <label class="field"><span>时间 HH:mm / 间隔小时</span><input id="claim-time" placeholder="09:00"></label>
+    </div>
+    <div class="row end">
+      <button class="btn ghost" value="cancel">取消</button>
+      <button class="btn primary" id="claim-save" value="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

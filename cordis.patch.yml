@@ -1,0 +1,12 @@
+# dsh-account-hub bundle layer: insert the plugin once.
+# 用户自己的配置写在 profile 的 patch 层，例如：
+#
+# - id: dsh-account-hub
+#   config:
+#     host: 127.0.0.1      # 只在本机可访问；手机访问请显式改 0.0.0.0 并看 README 的安全说明
+#     port: 37521
+#     timeZone: Asia/Shanghai
+#     allowAgentReveal: false
+- insert:
+    - id: dsh-account-hub
+      name: 'dsh-account-hub'
