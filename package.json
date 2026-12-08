@@ -10,6 +10,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "update.js",
     "lib",
     "icon.svg",
     "cordis.patch.yml",
