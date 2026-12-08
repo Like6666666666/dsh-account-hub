@@ -48,7 +48,8 @@ function cmp(a, b) {
 function notify(title, body) {
   try {
     if (process.platform === 'darwin') {
-      execFile('osascript', ['-e', `display notification ${JSON.stringify(body)} with title ${JSON.stringify(title)}`], () => {})
+      const safe = String(body).replace(/\n/g, ' · ')
+      execFile('osascript', ['-e', `display notification ${JSON.stringify(safe)} with title ${JSON.stringify(title)}`], () => {})
     } else if (process.platform === 'linux') {
       execFile('notify-send', ['-a', 'DSH', '--', title, body], () => {})
     } else {
